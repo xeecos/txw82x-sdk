@@ -7,8 +7,10 @@ REM No setlocal: the variables must survive the end of this script so the caller
 REM Nothing here is persistent; to get the toolchain in every new shell, add its bin
 REM directory to your user PATH once - see ENVIRONMENT.md.
 
-set "TXW_SDK_ROOT=D:\Projects\txw82x_sdk"
-set "CSKY_TOOLCHAIN=D:\Projects\txw82x_sdk\txw_tools\csky-elfabiv2"
+REM Derived from this script's location (%~dp0 ends with a backslash; strip it via %%~fi)
+REM so a renamed or relocated package still activates correctly.
+for %%i in ("%~dp0.") do set "TXW_SDK_ROOT=%%~fi"
+set "CSKY_TOOLCHAIN=%TXW_SDK_ROOT%\txw_tools\csky-elfabiv2"
 set "PATH=%CSKY_TOOLCHAIN%\bin;%PATH%"
 
 REM XuanTie CDK is required to build the SDK. It is also where gdb's missing

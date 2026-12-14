@@ -26,10 +26,10 @@ TXW828 属于 **TXW82x 系列**。该系列的 SDK、编译器、调试器都有
 
 ## 2. 目录布局
 
-工具链已**收进本项目**，整个 `D:\Projects\txw82x_sdk` 就是一个自包含的开发包，可以整体拷贝或归档：
+工具链已**收进本项目**，整个 `D:\Projects\txw82x-sdk` 就是一个自包含的开发包，可以整体拷贝或归档：
 
 ```
-D:\Projects\txw82x_sdk\               <- 项目根，同时是 git 仓库
+D:\Projects\txw82x-sdk\              <- 项目根，同时是 git 仓库
 ├── ENVIRONMENT.md                    <- 本文件（入库）
 ├── setup_tools.ps1                   <- 一键下载 + 校验 + 解压工具链（入库）
 ├── env.ps1 / env.cmd                 <- 会话激活脚本（入库）
@@ -42,6 +42,10 @@ D:\Projects\txw82x_sdk\               <- 项目根，同时是 git 仓库
 ├── project\  sdk\  csky\  libs\  doc\  ohos\  tools\   <- 厂商 SDK 原有内容
 ```
 
+> **目录名**：本文早期版本写作 `txw82x_sdk`（下划线），实际目录是 `txw82x-sdk`（连字符）。
+> `env.ps1` / `env.cmd` / `build.ps1` / `check_env.py` 已改为从**脚本自身位置**推导路径，
+> 不再硬编码，改名或换盘都不影响激活。
+
 目录名叫 `txw_tools` 而不是 `tools`，是因为 SDK 里**已经有一个厂商的 `tools/` 目录**
 （`alios_stack.exe`、`cpu.txt`），不能重名。
 
@@ -49,13 +53,13 @@ D:\Projects\txw82x_sdk\               <- 项目根，同时是 git 仓库
 
 | 组件 | 版本 / 标识 | 位置 | 状态 |
 | --- | --- | --- | --- |
-| SDK | `TXW82x_FPV` v2.7.1.7（release `v2.7.1.7-44398`），3893 个文件 | `D:\Projects\txw82x_sdk` | 已克隆（git） |
-| C-SKY GCC | Xuantie-800 Tools V3.10.33 Minilibc abiv2 B20250328，GCC **6.3.0** | `txw_tools\csky-elfabiv2` | 已解压并验证可用 |
-| **XuanTie CDK** | 安装于 `D:\C-SKY\CDK`，含 `cdk-make.exe` | `D:\C-SKY\CDK` | **已安装**，编译和调试都靠它 |
+| SDK | `TXW82x_FPV` v2.7.1.7（release `v2.7.1.7-44398`），3893 个文件 | `D:\Projects\txw82x-sdk` | 已克隆（git） |
+| C-SKY GCC | Xuantie-800 Tools V3.10.33 Minilibc abiv2 B20250328，GCC **6.3.0** | `txw_tools\csky-elfabiv2` | 已解压，2026-12-14 复测可编译两核 `main.c` |
+| **XuanTie CDK** | 期望安装于 `D:\C-SKY\CDK`，含 `cdk-make.exe` | `D:\C-SKY\CDK` | ⚠️ **当前缺失**：2026-12-14 复核发现安装目录已不存在、注册表无卸载/安装记录，只剩 `D:\C-SKY\CDKRepo`（约 4.3 GB 组件仓库）。重装前无法构建 |
 | XuanTie DebugServer | V5.18.10-20260603 | 随 CDK 装在 `D:\C-SKY\CDKRepo\DebugServer`；`txw_tools\xuantie-debugserver\` 另存了独立安装包 | 已可用 |
 | 下载缓存 | — | `txw_tools\dl` | 已保留原始压缩包，可随时删除 |
 
-> SDK 官方 README 要求 Windows + XuanTie CDK，本机已满足。
+> SDK 官方 README 要求 Windows + XuanTie CDK。**本机当前不满足**：工具链可用，但 CDK 已丢失（见上表与第 10 节）。
 
 下载文件的 SHA256 已与厂商 README 公布值**逐字节比对一致**：
 
@@ -100,12 +104,12 @@ CDK 的构建产物（`Obj/`、`Lst/`、`.cache/`、`*.elf`、`APP.bin` 等）�
 然后激活环境（脚本只影响当前会话，可重复执行）：
 
 ```powershell
-cd D:\Projects\txw82x_sdk
+cd D:\Projects\txw82x-sdk
 . .\env.ps1        # PowerShell
 ```
 
 ```cmd
-cd D:\Projects\txw82x_sdk
+cd D:\Projects\txw82x-sdk
 env.cmd            :: cmd.exe
 ```
 
@@ -115,7 +119,9 @@ env.cmd            :: cmd.exe
 csky-elfabiv2-gcc.exe --version
 ```
 
-工具链的 `bin` 目录已追加到**用户级 PATH**（不是系统 PATH）。新开的终端可直接调用 `csky-elfabiv2-*`。
+工具链的 `bin` 目录**当前不在用户级 PATH 里**（2026-12-14 复核：用户 PATH 中无任何 csky/txw 条目，曾被清理）。
+因此每个新终端都要先 `. .\env.ps1`（或 `env.cmd`）。如需持久化，请用「系统属性 > 环境变量」追加
+`D:\Projects\txw82x-sdk\txw_tools\csky-elfabiv2\bin`；**不要用 `setx`**（1024 字符上限会截断 PATH，本机已有此类历史损坏，见第 8 节）。
 
 还可以跑一次完整的自检脚本，它会从 CDK 工程文件里读出真实编译参数并试编译两个核的 `main.c`：
 
@@ -151,10 +157,11 @@ CONFIG_UMAC4  FW_INFO  CPU_CK804DF  CONFIG_SLEEP
 SDK 的编译**必须通过 XuanTie CDK**（`cdk-make.exe`），官方 README 明确写了本版本仅支持 Windows + CDK，
 CDS/Linux 构建环境「尚未准备和验证」。**CDK 是本次唯一需要手动完成的步骤。**
 
-### 5.1 CDK（本机已安装）
+### 5.1 CDK（本机当前未安装）
 
-**本机已装好**：`D:\C-SKY\CDK\cdk-make.exe` 存在。`env.ps1`、`env.cmd`、`build.ps1` 都会自动探测它，不用手动设
-`CDK_ROOT`（想显式指定时才需要）。
+**本机当前未装**（2026-12-14 复核：`D:\C-SKY\CDK` 目录不存在，仅剩 `CDKRepo`，见第 10 节）。
+`env.ps1`、`env.cmd`、`build.ps1` 会自动探测 `D:\C-SKY\CDK`、`C:\C-SKY\CDK`、`C:\XuanTie\CDK`，
+装在别处才需要设 `CDK_ROOT`。
 
 换一台机器才需要手动安装：
 
@@ -198,7 +205,7 @@ cdk-make.exe -p .\project\txw82xApp\txw82xApp.cdkproj   -d build -c FLASH
 1. 运行 DebugServer 安装程序（安装包已解压好，需要交互式安装）：
 
    ```powershell
-   cd D:\Projects\txw82x_sdk\txw_tools\xuantie-debugserver\XuanTie-DebugServer-windows-V5.18.10-20260603-2008
+   cd D:\Projects\txw82x-sdk\txw_tools\xuantie-debugserver\XuanTie-DebugServer-windows-V5.18.10-20260603-2008
    .\setup.exe
    ```
 
@@ -285,3 +292,40 @@ git fetch upstream
 git merge upstream/v2.7.1.7      # 或换成新的分支 / 标签
 .\setup_tools.ps1                # 若工具链版本也变了，同步更新脚本里的 URL 和 SHA256
 ```
+
+---
+
+## 10. 环境复核记录（2026-12-14）
+
+本机环境曾被清理过一轮，文档与实测不一致之处已按实测更正。复核结果：
+
+| 项 | 实测 |
+| --- | --- |
+| `D:\Projects\txw82x-sdk` | ✅ 存在，git 工作区干净（除应用侧未提交改动） |
+| C-SKY 工具链 | ✅ `txw_tools\csky-elfabiv2` 完整，`csky-elfabiv2-gcc.exe` 报 GCC 6.3.0 |
+| 工具链能否编译 SDK | ✅ `python txw_tools\check_env.py` 两个核的 `main.c` 全部编译通过 |
+| 用户级 PATH | ❌ 无任何 `csky` / `txw` 条目（曾被清理），需每会话 `. .\env.ps1` |
+| `D:\C-SKY\CDK` | ❌ **不存在**，`cdk-make.exe` 全盘搜索无结果 |
+| `D:\C-SKY\CDKRepo` | ✅ 存在（Debugger / DebugServer / Simulator / Toolchain 约 4.3 GB），其中 `Toolchain\CKV2ElfMinilib\V3.10.33` 仍在 |
+| 历史构建产物 | ✅ `project/txw82xApp/` 留有 `..._EZCAM_IMX662_WiFi_Cam.bin`，证明此环境曾完整构建成功 |
+
+### 10.1 恢复 CDK（唯一阻塞项）
+
+安装包已在本地，无需重新下载：
+
+```
+D:/Downloads/cdk-windows-V2.24.19-20260427-1707/setup.exe     (1.66 GB, InstallShield)
+```
+
+- 必须**交互式安装**（需要管理员提权，命令行静默安装的目标目录属性未经厂商确认，
+  且 `data*.cab` 是 InstallShield 私有打包，无法直接解出文件树）；
+- 安装路径请保持 `D:\C-SKY\CDK`，`env.ps1` / `env.cmd` / `build.ps1` 都按此路径探测；
+- 装在别处则设 `CDK_ROOT`；
+- 装完自检：`. .\env.ps1` 应显示 `CDK : D:\C-SKY\CDK`、`GDB : ok`，
+  然后 `.\build.ps1` 能产出 `project/txw82xApp/APP.bin`。
+
+### 10.2 本次脚本改动
+
+`env.ps1` / `env.cmd` / `build.ps1` / `check_env.py` 原先硬编码 `D:/Projects/txw82x_sdk`，
+而实际目录是 `D:\Projects\txw82x-sdk`，激活后所有变量都指向不存在的路径。
+四个脚本已统一改为从自身位置推导根目录，重命名或换盘不再破坏环境。

@@ -7,8 +7,11 @@
 
 $ErrorActionPreference = 'Stop'
 
-$ToolchainRoot = 'D:\Projects\txw82x_sdk\txw_tools\csky-elfabiv2'
-$SdkRoot       = 'D:\Projects\txw82x_sdk'
+# Paths are derived from this script's own location, not hardcoded: the package must
+# keep working if the directory is renamed (it is currently D:\Projects\txw82x-sdk) or
+# copied to another disk.
+$SdkRoot       = $PSScriptRoot
+$ToolchainRoot = Join-Path $SdkRoot 'txw_tools\csky-elfabiv2'
 
 # XuanTie CDK is required to build the SDK. Needed here for two things: reporting
 # whether it is present, and locating the 32-bit libexpat-1.dll that gdb needs.

@@ -14,10 +14,13 @@ param(
     [string]$CdkRoot = $env:CDK_ROOT,
     [string]$Config  = 'FLASH',
     [switch]$Clean,
-    [string]$SdkRoot = 'D:\Projects\txw82x_sdk'
+    [string]$SdkRoot = ''      # defaults to this script's directory, see below
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Derive the SDK root from the script location so a renamed/moved package still builds.
+if (-not $SdkRoot) { $SdkRoot = $PSScriptRoot }
 
 if (-not $CdkRoot) {
     foreach ($candidate in @('D:\C-SKY\CDK', 'C:\C-SKY\CDK', 'C:\XuanTie\CDK')) {
