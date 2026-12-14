@@ -35,6 +35,7 @@
 #include "dev/csi/hgdvp.h"
 #include "dev/jpg/hgjpg.h"
 #include "lib/net/http/http.h"
+#include "ezcam_phone.h"   /* EZCAM: /ezcam/ 手机网页接口 */
 #include "lib/net/eloop/eloop.h"
 #include "lib/umac/ieee80211.h"
 #include "lib/video/dvp/jpeg/jpg.h"
@@ -729,6 +730,9 @@ static const struct url getweb[] =
 	addWeb(web, "app/deletefile?file=", 2, http_reponse_deletefile, NULL),
     addWeb(web, "app/getadasitems", 2, http_reponse_getadasitems, NULL),
     addWeb(web, "app/getadasvalue", 2, http_reponse_getadasvalue, NULL),
+
+    /* EZCAM: 手机网页接口, 见 sdk/app/ezcam 或本仓库 src/ezcam_phone.c */
+    addWeb(web, "ezcam/", 2, ezcam_phone_http, NULL),
 
     //搜索到url为NULL代表结束
     addWeb(web, NULL, 1, http_send_error, NULL),

@@ -2,7 +2,7 @@
 #define __SDK_PROJECT_CONFIG_H__
 
 
-#define CUSTOMER_ID 5
+#define CUSTOMER_ID 10
 
 /*
  * CUSTOMER_ID :
@@ -16,6 +16,7 @@
  * 7 82xApp_720P_Sleep_Demo
  * 8 82xApp_1080P_Demo
  * 9 82xApp_Battery_Camera_1080P_Demo
+ * 10 EZCAM_IMX662_WiFi_Cam
 */
 
 #if (CUSTOMER_ID == 1)
@@ -46,6 +47,9 @@
 
 #elif (CUSTOMER_ID == 9)
 #include "battery_camera_1080p_config.h"
+
+#elif (CUSTOMER_ID == 10)
+#include "ezcam_config.h"
 
 
 #endif

@@ -10,5 +10,6 @@ void ipc_720p_demo_init(void);
 void ipc_1080p_demo_init(void);
 void app_isp_tuning_demo_init(void);
 void app_battery_camera_1080p_demo_init(void);
+void ezcam_demo_init(void);
 
 #endif  /* __USER_APP_H__*/

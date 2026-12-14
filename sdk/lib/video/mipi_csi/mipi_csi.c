@@ -203,6 +203,10 @@ static const _Sensor_Adpt_* SensorTable_CSI[] = {
     &cv2005_cmd,
 #endif
 
+#if DEV_SENSOR_IMX662
+    &imx662_cmd,
+#endif
+
     NULL,
 };
 

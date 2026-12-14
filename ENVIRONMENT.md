@@ -440,3 +440,19 @@ cmake --build build/cmake -j 8
    `.exe` 的脚本；agent 沙箱注入的 `BASH_ENV`（见第 11 节）也要在 post-build 前去掉。
    CMakeLists 已处理这两点（按宿主机而非目标系统探测 bash，用 `cmake -E env --unset`）。
 5. 若只想编译链接、不打包：`-DTXW_CDK_POST_BUILD=OFF`。
+
+### 12.4 外部源码依赖（EZCAM 应用）
+
+`project/txw82xApp/txw82xApp.cdkproj` 里有一个 `ezcam` 虚拟目录，其文件路径是
+`../../../ezcam-yxw82x/src/...`——指向上级目录中和本仓库**并列**的另一个仓库：
+
+```
+D:\Projects\
+├── txw82x-sdk\      <- 本仓库（SDK + 工具链 + 构建）
+└── ezcam-yxw82x\    <- IMX662 驱动与 EZCAM 应用（独立 git 仓库）
+```
+
+该目录含 `sensor_imx662_mipi.c`、`ezcam_demo.c`、`ezcam_phone.c`、`ezcam_config.h` 等。
+**缺这个目录，App 工程无法编译**（源文件路径与 `-I` 都指向它）。`EZCAM_DEMO` 宏在
+`ezcam_config.h` 里定义，由 `project_config.h` 的 `CUSTOMER_ID 10` 引入，不需要在
+工程宏里重复；SDK 本身的默认配置（`CUSTOMER_ID` 1…9）不受影响。

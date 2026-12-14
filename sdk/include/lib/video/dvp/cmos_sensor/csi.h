@@ -463,6 +463,11 @@ extern const _Sensor_ISP_Init gc1084_isp_param_init[ISP_SUPPORT_SENSOR_MAX_NUM];
 #define DEV_SENSOR_F37P                 0
 #endif
 
+/* EZCAM: Sony IMX662 (2 lane / 1080p / RAW10) */
+#ifndef DEV_SENSOR_IMX662
+#define DEV_SENSOR_IMX662               0
+#endif
+
 
 
 #if DEV_SENSOR_OV7725
@@ -696,6 +701,11 @@ extern SENSOR_OP_SECTION const _Sensor_Adpt_ cv2008_cmd;
 #if DEV_SENSOR_CV2005
 extern const _Sensor_Ident_ cv2005_init;
 extern SENSOR_OP_SECTION const _Sensor_Adpt_ cv2005_cmd;
+#endif
+
+#if DEV_SENSOR_IMX662
+extern const _Sensor_Ident_ imx662_init;
+extern SENSOR_OP_SECTION const _Sensor_Adpt_ imx662_cmd;
 #endif
 
 #if DEV_SENSOR_GC1084_CSI1

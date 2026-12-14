@@ -380,6 +380,10 @@ __init static void sys_app_init(void)
     app_isp_tuning_demo_init();
 #endif
 
+#ifdef EZCAM_DEMO
+    ezcam_demo_init();
+#endif
+
 }
 
 __init static void usr_app_init(void)
