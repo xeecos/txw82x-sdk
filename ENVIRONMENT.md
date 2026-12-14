@@ -357,14 +357,22 @@ make: *** [Project_PreBuild] Error 1
 `build.ps1` 现在会检测这种情况并只在**当前进程**内中和：清掉 `BASH_ENV`、从 `PATH` 移除
 `safe-bin` / `copilot-shim` 目录。普通终端没有匹配的 `BASH_ENV`，行为完全不变。
 
-### 11.1 构建会弄脏工作区（已知）
+### 11.1 构建产物已不再入库（2026-12-14 调整）
 
-以下文件**被 git 跟踪**却由每次构建重新生成，所以构建完 `git status` 一定变脏：
+以下文件由构建重新生成，**已从 git 移除跟踪并加入 `.gitignore`**：
 
-- `project/txw82xApp/txw82xcore.bin`（Core 镜像，随代码变化）
-- `project/txw82xApp/utilities/gcc_csky.ld` 和 `gcc_csky.ld.n`（`BuildBIN.sh` 用 sed 改写）
+- `project/txw82xApp/utilities/gcc_csky.ld` 和 `gcc_csky.ld.n`
+  —— `BuildBIN.sh` 用 `gcc_csky.ld.i` 模板 + Core 镜像大小 / `_bss_end` 生成
+- `project/txw82xApp/txw82xcore.bin` —— Core 的 post-build 从 `txw82xcore_crc.bin` 复制过来
+- `project/txw82xCore/` 下的 `txw82xCore*.bin`、`txw82xcore_crc.bin`
 
-提交代码时应把这些改动排除在外，或先决定是否 `git rm --cached` 改为忽略（属于仓库策略变更，未擅自处理）。
+`project/txw82xCore/utilities/gcc_csky.ld` 是**静态文件**（Core 自己链接用，无占位符），
+仍在版本控制中，不要移除。
+
+> **副作用**：新克隆的仓库里 App 的链接脚本和 core 镜像还不存在，因此**必须先构建 Core**
+> （它会生成这两个文件）。CDK 与 CMake 两条路都满足这个顺序：`/w` 工作区的 Debug 配置
+> 先映射 Core，CMake 则用 `add_dependencies(txw82xApp txw82xCore)`。
+> 已验证：把这两个文件移走后重编 Core，`gcc_csky.ld` 与 `gcc_csky.ld.n` 逐字节还原。
 
 ---
 
