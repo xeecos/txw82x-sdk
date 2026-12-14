@@ -365,3 +365,70 @@ make: *** [Project_PreBuild] Error 1
 - `project/txw82xApp/utilities/gcc_csky.ld` 和 `gcc_csky.ld.n`（`BuildBIN.sh` 用 sed 改写）
 
 提交代码时应把这些改动排除在外，或先决定是否 `git rm --cached` 改为忽略（属于仓库策略变更，未擅自处理）。
+
+---
+
+## 12. 不用 CDK 的 CMake 构建
+
+CDK 只是构建驱动，工程文件本身已包含构建所需的全部信息。`cmake/` 下有一套等价实现，
+**不依赖 CDK**（不需要 `cdk-make.exe`，也不需要 CDK GUI），2026-12-14 实测通过。
+
+### 12.1 用法
+
+```powershell
+. .\env.ps1
+cmake -B build/cmake -S . -G "MinGW Makefiles" `
+      "-DCMAKE_TOOLCHAIN_FILE=cmake/csky-toolchain.cmake" `
+      "-DCMAKE_MAKE_PROGRAM=D:/Projects/CSky-CDK/CSKY/MinGW/bin/make.exe"
+cmake --build build/cmake -j 8
+```
+
+产物：`build/cmake/txw82xCore.elf`、`txw82xApp.elf`，以及 post-build 链打包出的
+`project/txw82xApp/APP.bin`。
+
+| 文件 | 作用 |
+| :--- | :--- |
+| `cmake/gen_from_cdkproj.py` | 从 `.cdkproj` 抽取源文件清单、include、宏、优化级别、链接库顺序（含 `ExcludeProjConfig` 子树排除） |
+| `cmake/csky-toolchain.cmake` | 指定 `csky-elfabiv2-*` 工具链；`CMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY` 让裸机目标能过编译器探测 |
+| `CMakeLists.txt` | 按语言区分 C / ASM 的宏与选项（CDK 给 `.S` 传的是另一套），链接与打包 |
+| `cmake/txw_link_stub.c` | 空占位，让 `add_executable` 有源文件；真实目标文件来自静态库 |
+
+`.cdkproj` 增删文件后不用手工重跑：配置阶段会比对时间戳自动重新生成 `cmake/generated/*.cmake`
+（该目录含绝对路径，已加入 `.gitignore`，不入库）。
+
+### 12.2 与 CDK 产物的等价性（实测）
+
+| 项 | cdk-make | CMake | 差异 |
+| :--- | ---: | ---: | :--- |
+| Core text | 352,568 | 352,568 | **完全一致** |
+| Core bss | 11,484 | 11,484 | **完全一致** |
+| Core data | 72,668 | 72,920 | +252 |
+| App text | 1,183,804 | 1,183,804 | **完全一致** |
+| App bss | 18,000 | 18,156 | +156 |
+| App data | 174,304 | 174,336 | +32 |
+| 入口地址 | 0x10068e7c | 0x10068e7c | **一致** |
+| 最终固件 | 1,361,424 | 1,361,936 | +512 |
+
+差异来源已逐项定位，都不影响功能：
+
+1. **data/rodata +252（Core）、+32（App）**：`__FILE__` 字符串。CDK 用相对路径
+   （`../../sdk/lib/...`）编译，CMake 传绝对路径（`D:\Projects\txw82x-sdk\sdk\lib\...`），
+   14 处断言/日志文件名因此变长。GCC 6.3 没有 `-fmacro-prefix-map`（GCC 8 才有），无法映射。
+2. **bss +156（App）**：不是少了/多了变量。逐个比对 `.bss` 内符号，**集合与大小完全一致**
+   （总计 16,019 字节，逐项相同）；差异纯粹是 `.o` 链接顺序与 cdk-make 不同造成的对齐填充。
+   Core 的 bss 则完全一致。
+
+### 12.3 实现中必须知道的四件事
+
+1. **App 必须走静态库 + `--whole-archive`**。1454 个目标文件的响应文件有 100 KB，
+   `csky-elfabiv2-gcc` 6.3 会报 `CreateProcess: No such file or directory`——不是缺文件，
+   是命令行超过 Windows 限制。cdk-make 对 App 也是这么做的，Core（213 个）才直接链接。
+2. **Core 的 post-build 会改写 App 的链接脚本**：`BuildBIN.sh` 把 core 镜像大小写进
+   `CORECODE_SIZE`、把 `_bss_end` 写进 `COREBSS_END`。所以 CMake 用 `LINK_DEPENDS`
+   声明了 App 对 `utilities/gcc_csky.ld` 的依赖，否则 Core 变了 App 不会重链。
+3. **打包仍用厂商工具**：`BinScript` / `makecode` / CRC 都通过工程自带的 `sdktools.exe`
+   执行 `BuildBIN.sh`，没有重写，产物与 CDK 打包方式一致。
+4. **必须是 Git bash，且要清 `BASH_ENV`**：`System32\bash.exe` 是 WSL 启动器，跑不了调用
+   `.exe` 的脚本；agent 沙箱注入的 `BASH_ENV`（见第 11 节）也要在 post-build 前去掉。
+   CMakeLists 已处理这两点（按宿主机而非目标系统探测 bash，用 `cmake -E env --unset`）。
+5. 若只想编译链接、不打包：`-DTXW_CDK_POST_BUILD=OFF`。

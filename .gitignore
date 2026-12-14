@@ -74,3 +74,10 @@ Desktop.ini
 /project/*/code512.bin
 /project/*/project_merge.bin
 /project/*/txw82xApp*.bin
+
+# CMake build tree and generated project data (absolute paths inside)
+/build/
+/cmake/generated/
+# Core-side images produced by the post-build chain (App/*.bin rules above)
+/project/*/txw82xCore*.bin
+/project/*/txw82xcore_crc.bin
