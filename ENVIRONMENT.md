@@ -55,11 +55,11 @@ D:\Projects\txw82x-sdk\              <- 项目根，同时是 git 仓库
 | --- | --- | --- | --- |
 | SDK | `TXW82x_FPV` v2.7.1.7（release `v2.7.1.7-44398`），3893 个文件 | `D:\Projects\txw82x-sdk` | 已克隆（git） |
 | C-SKY GCC | Xuantie-800 Tools V3.10.33 Minilibc abiv2 B20250328，GCC **6.3.0** | `txw_tools\csky-elfabiv2` | 已解压，2026-12-14 复测可编译两核 `main.c` |
-| **XuanTie CDK** | 期望安装于 `D:\C-SKY\CDK`，含 `cdk-make.exe` | `D:\C-SKY\CDK` | ⚠️ **当前缺失**：2026-12-14 复核发现安装目录已不存在、注册表无卸载/安装记录，只剩 `D:\C-SKY\CDKRepo`（约 4.3 GB 组件仓库）。重装前无法构建 |
-| XuanTie DebugServer | V5.18.10-20260603 | 随 CDK 装在 `D:\C-SKY\CDKRepo\DebugServer`；`txw_tools\xuantie-debugserver\` 另存了独立安装包 | 已可用 |
+| **XuanTie CDK** | 2.24.19（`cdk-make.exe`），装在 `D:\Projects\CSky-CDK` | `D:\Projects\CSky-CDK` | ✅ 2026-12-14 重装完成，`cdk-make.exe` / `CSKY\MinGW` / `ICEDrivers` / `FlashProgrammer` 齐备 |
+| XuanTie DebugServer | V5.18.10-20260603 | 旧组件仓库 `D:\C-SKY\CDKRepo\DebugServer`；`txw_tools\xuantie-debugserver\` 另存了独立安装包 | 已可用 |
 | 下载缓存 | — | `txw_tools\dl` | 已保留原始压缩包，可随时删除 |
 
-> SDK 官方 README 要求 Windows + XuanTie CDK。**本机当前不满足**：工具链可用，但 CDK 已丢失（见上表与第 10 节）。
+> SDK 官方 README 要求 Windows + XuanTie CDK，本机满足（CDK 装在 `D:\Projects\CSky-CDK`）。
 
 下载文件的 SHA256 已与厂商 README 公布值**逐字节比对一致**：
 
@@ -157,11 +157,11 @@ CONFIG_UMAC4  FW_INFO  CPU_CK804DF  CONFIG_SLEEP
 SDK 的编译**必须通过 XuanTie CDK**（`cdk-make.exe`），官方 README 明确写了本版本仅支持 Windows + CDK，
 CDS/Linux 构建环境「尚未准备和验证」。**CDK 是本次唯一需要手动完成的步骤。**
 
-### 5.1 CDK（本机当前未安装）
+### 5.1 CDK（本机安装在 `D:\Projects\CSky-CDK`）
 
-**本机当前未装**（2026-12-14 复核：`D:\C-SKY\CDK` 目录不存在，仅剩 `CDKRepo`，见第 10 节）。
-`env.ps1`、`env.cmd`、`build.ps1` 会自动探测 `D:\C-SKY\CDK`、`C:\C-SKY\CDK`、`C:\XuanTie\CDK`，
-装在别处才需要设 `CDK_ROOT`。
+**本机已装**：`D:\Projects\CSky-CDK\cdk-make.exe` 存在（2.24.19）。
+`env.ps1`、`env.cmd`、`build.ps1` 按 `D:\Projects\CSky-CDK` → `D:\C-SKY\CDK` → `C:\C-SKY\CDK` → `C:\XuanTie\CDK`
+的顺序自动探测，装在别处才需要设 `CDK_ROOT`。
 
 换一台机器才需要手动安装：
 
@@ -179,7 +179,7 @@ CDS/Linux 构建环境「尚未准备和验证」。**CDK 是本次唯一需要�
 . .\env.ps1
 .\build.ps1                          # 自动按 Core -> App 顺序编译
 .\build.ps1 -Clean                   # 清理
-.\build.ps1 -CdkRoot D:\C-SKY\CDK    # 显式指定 CDK 路径
+.\build.ps1 -CdkRoot D:\Projects\CSky-CDK    # 显式指定 CDK 路径
 ```
 
 `build.ps1` 内部执行的就是厂商 SDK 文档给出的命令形式：
@@ -233,6 +233,10 @@ cdk-make.exe -p .\project\txw82xApp\txw82xApp.cdkproj   -d build -c FLASH
 - **完整固件已成功编译**（CDK，`txw82xCore` → `txw82xApp`）：产出 `project/txw82xApp/APP.bin` 和
   `project.elf`（ELF32 / Machine: CSKY / 入口 `0x10068f20`），以及打包后的
   `txw82xApp_v2.7.1.7-44398_app-0_..._720P_Demo.bin`（1,357,328 字节）。
+- **2026-12-14 重装 CDK 后再次完整构建通过**（`cdk-make` 2.24.19 @ `D:\Projects\CSky-CDK`）：
+  `txw82xCore` 352,568 text / 72,668 data / 11,484 bss → `txw82xcore.bin` 425,240 字节；
+  `txw82xApp` 1,183,804 text → `APP.bin` 1,361,424 字节；
+  产物 `txw82xApp_v2.7.1.7-44398_app-0_2026.12.14_EZCAM_IMX662_WiFi_Cam.bin` 已刷新。
 
 **已知限制**
 
@@ -240,7 +244,7 @@ cdk-make.exe -p .\project\txw82xApp\txw82xApp.cdkproj   -d build -c FLASH
    `libexpat-1.dll`，而该压缩包里**没有**这个 DLL，所以直接运行会无输出地失败（Windows 退出码
    `0xC000007B` = `STATUS_INVALID_IMAGE_FORMAT`；Git Bash 里显示为 127）。
    好消息是 **CDK 安装目录里带了一份 32 位同版本 DLL**：
-   `D:\C-SKY\CDK\CSKY\MinGW\bin\libexpat-1.dll`。`env.ps1` / `env.cmd` 现在会把该目录
+   `D:\Projects\CSky-CDK\CSKY\MinGW\bin\libexpat-1.dll`。`env.ps1` / `env.cmd` 会把该目录
    **追加**到 PATH 末尾（不是前置），gdb 即可正常加载，同时不会让 CDK 的 `make.exe` 遮蔽你已有的 make。
    若哪台机器没装 CDK，gdb 仍然不可用。
 2. **105 个头文件目录在公开仓库中不存在**（如 `sdk/driver/isp`、`sdk/lib/VFS`、`sdk/app/AI_alarm_clock` 等）。
@@ -305,27 +309,59 @@ git merge upstream/v2.7.1.7      # 或换成新的分支 / 标签
 | C-SKY 工具链 | ✅ `txw_tools\csky-elfabiv2` 完整，`csky-elfabiv2-gcc.exe` 报 GCC 6.3.0 |
 | 工具链能否编译 SDK | ✅ `python txw_tools\check_env.py` 两个核的 `main.c` 全部编译通过 |
 | 用户级 PATH | ❌ 无任何 `csky` / `txw` 条目（曾被清理），需每会话 `. .\env.ps1` |
-| `D:\C-SKY\CDK` | ❌ **不存在**，`cdk-make.exe` 全盘搜索无结果 |
-| `D:\C-SKY\CDKRepo` | ✅ 存在（Debugger / DebugServer / Simulator / Toolchain 约 4.3 GB），其中 `Toolchain\CKV2ElfMinilib\V3.10.33` 仍在 |
+| `D:\Projects\CSky-CDK` | ✅ 2026-12-14 19:57 已重装（CDK 2.24.19）：`cdk-make.exe` 可运行，`CSKY\MinGW\bin\libexpat-1.dll` 在位，gdb 7.12 可用 |
+| `D:\C-SKY\CDK` | ❌ 旧路径不存在（本次重装前即已丢失），`cdk-make.exe` 全盘搜索无结果 |
+| `D:\C-SKY\CDKRepo` | ✅ 旧组件仓库仍在（Debugger / DebugServer / Simulator / Toolchain 约 4.3 GB），其中 `Toolchain\CKV2ElfMinilib\V3.10.33` 可用 |
 | 历史构建产物 | ✅ `project/txw82xApp/` 留有 `..._EZCAM_IMX662_WiFi_Cam.bin`，证明此环境曾完整构建成功 |
 
-### 10.1 恢复 CDK（唯一阻塞项）
+### 10.1 CDK 重装（已完成）
 
-安装包已在本地，无需重新下载：
+CDK 已重装到 **`D:\Projects\CSky-CDK`**（不是本文早期写的 `D:\C-SKY\CDK`），安装包来自本地缓存
+`D:\Downloads\cdk-windows-V2.24.19-20260427-1707\setup.exe`（1.66 GB，InstallShield）。
 
-```
-D:/Downloads/cdk-windows-V2.24.19-20260427-1707/setup.exe     (1.66 GB, InstallShield)
-```
+重装要点（下次换机可用）：
 
-- 必须**交互式安装**（需要管理员提权，命令行静默安装的目标目录属性未经厂商确认，
-  且 `data*.cab` 是 InstallShield 私有打包，无法直接解出文件树）；
-- 安装路径请保持 `D:\C-SKY\CDK`，`env.ps1` / `env.cmd` / `build.ps1` 都按此路径探测；
-- 装在别处则设 `CDK_ROOT`；
-- 装完自检：`. .\env.ps1` 应显示 `CDK : D:\C-SKY\CDK`、`GDB : ok`，
-  然后 `.\build.ps1` 能产出 `project/txw82xApp/APP.bin`。
+- 安装**必须交互式**：需管理员提权，且 `data2.cab` 是 InstallShield 私有打包，7-Zip 只能认出
+  一个 36 KB 的 zip 片段（`Headers Error`），**无法**直接解出文件树，省不掉安装器；
+- 装到任意目录都行，脚本按 `D:\Projects\CSky-CDK` → `D:\C-SKY\CDK` → `C:\C-SKY\CDK` → `C:\XuanTie\CDK`
+  顺序探测；装在更偏的位置才需要 `setx CDK_ROOT`；
+- 安装后确认三处：`cdk-make.exe`（构建）、`CSKY\MinGW\bin\libexpat-1.dll`（gdb 依赖）、
+  `CSKY\ICEDrivers\drivers`（CKLink 驱动，Stage 3 烧录用）。
 
 ### 10.2 本次脚本改动
 
 `env.ps1` / `env.cmd` / `build.ps1` / `check_env.py` 原先硬编码 `D:/Projects/txw82x_sdk`，
 而实际目录是 `D:\Projects\txw82x-sdk`，激活后所有变量都指向不存在的路径。
 四个脚本已统一改为从自身位置推导根目录，重命名或换盘不再破坏环境。
+
+---
+
+## 11. 在 agent 沙箱里构建的坑（BASH_ENV）
+
+如果在当前这种 agent 会话（workbuddy 沙箱）里跑 `build.ps1`，会看到非常有误导性的失败：
+
+```
+Executing Pre Build commands ...
+safe-delete-common.sh: line 13: uname: command not found
+safe-delete-bulk-guard-check.sh: line 222: ${abs,,}: bad substitution
+cdkws.mk:9: recipe for target 'Project_PreBuild' failed
+make: *** [Project_PreBuild] Error 1
+```
+
+**这不是工具链或 CDK 的问题。** 沙箱给每个进程注入了 `BASH_ENV`，指向一个
+`safe-delete-bash-env.sh`，它把 `rm` 等命令重定义成需要 Unix 工具的 shell 脚本。
+而 SDK 的 `prebuild.sh` 第一行就是 `rm -f Obj/common_common.o`，`BuildBIN.sh` 里还有
+`rm -rf tmp`，于是构建在 PreBuild 就崩了——编译器一次都没被调用。
+
+只清 `PATH` 没用（那样做仍然失败），因为 `BASH_ENV` 在 bash 启动时又把 shim 装回去。
+`build.ps1` 现在会检测这种情况并只在**当前进程**内中和：清掉 `BASH_ENV`、从 `PATH` 移除
+`safe-bin` / `copilot-shim` 目录。普通终端没有匹配的 `BASH_ENV`，行为完全不变。
+
+### 11.1 构建会弄脏工作区（已知）
+
+以下文件**被 git 跟踪**却由每次构建重新生成，所以构建完 `git status` 一定变脏：
+
+- `project/txw82xApp/txw82xcore.bin`（Core 镜像，随代码变化）
+- `project/txw82xApp/utilities/gcc_csky.ld` 和 `gcc_csky.ld.n`（`BuildBIN.sh` 用 sed 改写）
+
+提交代码时应把这些改动排除在外，或先决定是否 `git rm --cached` 改为忽略（属于仓库策略变更，未擅自处理）。

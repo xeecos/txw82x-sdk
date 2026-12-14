@@ -16,6 +16,8 @@ set "PATH=%CSKY_TOOLCHAIN%\bin;%PATH%"
 REM XuanTie CDK is required to build the SDK. It is also where gdb's missing
 REM libexpat-1.dll comes from, in CDK's 32-bit MinGW runtime directory.
 if defined CDK_ROOT goto cdk_ready
+if exist "D:\Projects\CSky-CDK\cdk-make.exe" set "CDK_ROOT=D:\Projects\CSky-CDK"
+if defined CDK_ROOT goto cdk_ready
 if exist "D:\C-SKY\CDK\cdk-make.exe" set "CDK_ROOT=D:\C-SKY\CDK"
 if defined CDK_ROOT goto cdk_ready
 if exist "C:\C-SKY\CDK\cdk-make.exe" set "CDK_ROOT=C:\C-SKY\CDK"

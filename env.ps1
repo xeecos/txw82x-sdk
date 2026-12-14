@@ -17,7 +17,7 @@ $ToolchainRoot = Join-Path $SdkRoot 'txw_tools\csky-elfabiv2'
 # whether it is present, and locating the 32-bit libexpat-1.dll that gdb needs.
 $CdkRoot = $env:CDK_ROOT
 if (-not $CdkRoot) {
-    foreach ($candidate in @('D:\C-SKY\CDK', 'C:\C-SKY\CDK', 'C:\XuanTie\CDK')) {
+    foreach ($candidate in @('D:\Projects\CSky-CDK', 'D:\C-SKY\CDK', 'C:\C-SKY\CDK', 'C:\XuanTie\CDK')) {
         if (Test-Path (Join-Path $candidate 'cdk-make.exe')) { $CdkRoot = $candidate; break }
     }
 }
@@ -40,17 +40,20 @@ Write-Host "  Toolchain : $ToolchainRoot"
 
 $gcc = Join-Path $ToolchainRoot 'bin\csky-elfabiv2-gcc.exe'
 if (Test-Path $gcc) {
-    $ver = & $gcc --version | Select-Object -First 1
-    Write-Host "  Compiler  : $ver"
+    # Capture the whole output first: piping straight into Select-Object -First 1 closes the
+    # pipe early, which gives the child a non-zero exit code and made the GDB check below
+    # report a false "NOT USABLE" even when gdb ran fine.
+    $gccOut = & $gcc --version 2>&1
+    Write-Host "  Compiler  : $($gccOut | Select-Object -First 1)"
 } else {
     Write-Warning "Compiler not found at $gcc"
 }
 
 $gdb = Join-Path $ToolchainRoot 'bin\csky-elfabiv2-gdb.exe'
 if (Test-Path $gdb) {
-    $gdbVer = & $gdb --version 2>&1 | Select-Object -First 1
+    $gdbOut = & $gdb --version 2>&1
     if ($LASTEXITCODE -eq 0) {
-        Write-Host "  GDB       : $gdbVer"
+        Write-Host "  GDB       : $($gdbOut | Select-Object -First 1)"
     } else {
         Write-Host '  GDB       : NOT USABLE - libexpat-1.dll missing (install XuanTie CDK)' -ForegroundColor Yellow
     }

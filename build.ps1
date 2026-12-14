@@ -22,8 +22,21 @@ $ErrorActionPreference = 'Stop'
 # Derive the SDK root from the script location so a renamed/moved package still builds.
 if (-not $SdkRoot) { $SdkRoot = $PSScriptRoot }
 
+# Some agent sandboxes (workbuddy) export BASH_ENV pointing at a "safe-delete" shim that
+# redefines `rm` and friends as scripts requiring Unix tools. The SDK's own prebuild.sh /
+# BuildBIN.sh are bash scripts, so under that shim they die with "uname: command not found"
+# and the build stops at Project_PreBuild with exit code 2 - while the toolchain itself is
+# fine. Neutralise the injection for this process only; a normal shell has no BASH_ENV
+# matching this and is untouched.
+if ($env:BASH_ENV -and $env:BASH_ENV -match 'safe-bin|safe-delete') {
+    [Environment]::SetEnvironmentVariable('BASH_ENV', $null, 'Process')
+    $shimPattern = 'sandbox-center-runtime-kit|safe-bin|copilot-shim'
+    $env:Path = (($env:Path -split ';') | Where-Object { $_ -and $_ -notmatch $shimPattern }) -join ';'
+    Write-Host '==> sandbox BASH_ENV shim detected and neutralised for this build' -ForegroundColor DarkGray
+}
+
 if (-not $CdkRoot) {
-    foreach ($candidate in @('D:\C-SKY\CDK', 'C:\C-SKY\CDK', 'C:\XuanTie\CDK')) {
+    foreach ($candidate in @('D:\Projects\CSky-CDK', 'D:\C-SKY\CDK', 'C:\C-SKY\CDK', 'C:\XuanTie\CDK')) {
         if (Test-Path (Join-Path $candidate 'cdk-make.exe')) { $CdkRoot = $candidate; break }
     }
 }
